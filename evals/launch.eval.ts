@@ -38,6 +38,7 @@
 
 import { afterAll, describe, expect, it } from 'vitest';
 import { runAgent } from '@/lib/llm/runtime/agent';
+import { planFirstByDefault } from '@/lib/llm/runtime/planner';
 import { objectLedgerEnabled } from '@/lib/llm/tools/object-ledger';
 import { promptVersion } from '@/lib/version';
 import { ModelHealthTracker } from '@/lib/llm/models/model-health';
@@ -163,6 +164,8 @@ async function runTrial(fixture: LaunchFixture, trial: number, mode: 'off' | 'on
       runAgent({
         userInput: fixture.request,
         modelKey,
+        // Grade the path production runs: /api/build plans first unless PLAN_FIRST=false.
+        planFirst: planFirstByDefault(),
         maxSteps: fixture.maxSteps ?? 16,
         tools,
         knowledge: fixture.knowledge,

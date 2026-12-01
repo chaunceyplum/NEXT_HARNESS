@@ -27,11 +27,15 @@ jobs:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      # Needed when the AWS keys are temporary (an ASIA… access key id).
+      AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
       AWS_REGION: ${{ vars.AWS_REGION }}
       DEFAULT_MODEL: ${{ vars.DEFAULT_MODEL }}
       EVAL_MODEL: ${{ vars.EVAL_MODEL }}
       EVAL_JUDGE_MODEL: ${{ vars.EVAL_JUDGE_MODEL }}
       EVAL_REQUIRE_ALL: ${{ vars.EVAL_REQUIRE_ALL }}
+      EVAL_REQUIRE_FLOORS: ${{ vars.EVAL_REQUIRE_FLOORS }}
+      PLAN_FIRST: ${{ vars.PLAN_FIRST }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
