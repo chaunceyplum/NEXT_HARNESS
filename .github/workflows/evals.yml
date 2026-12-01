@@ -30,9 +30,14 @@ jobs:
       # Needed when the AWS keys are temporary (an ASIA… access key id).
       AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
       AWS_REGION: ${{ vars.AWS_REGION }}
-      DEFAULT_MODEL: ${{ vars.DEFAULT_MODEL }}
-      EVAL_MODEL: ${{ vars.EVAL_MODEL }}
-      EVAL_JUDGE_MODEL: ${{ vars.EVAL_JUDGE_MODEL }}
+      # Every role runs on the cheap Anthropic tier (Claude Haiku, needs
+      # ANTHROPIC_API_KEY). A repo variable of the same name overrides one role,
+      # e.g. EVAL_JUDGE_MODEL=anthropic:opus-5-5 for a stronger grader.
+      DEFAULT_MODEL: ${{ vars.DEFAULT_MODEL || 'anthropic:haiku' }}
+      EVAL_MODEL: ${{ vars.EVAL_MODEL || 'anthropic:haiku' }}
+      EVAL_JUDGE_MODEL: ${{ vars.EVAL_JUDGE_MODEL || 'anthropic:haiku' }}
+      RAG_JUDGE_MODEL: ${{ vars.RAG_JUDGE_MODEL || 'anthropic:haiku' }}
+      CRITIC_MODEL: ${{ vars.CRITIC_MODEL || 'anthropic:haiku' }}
       EVAL_REQUIRE_ALL: ${{ vars.EVAL_REQUIRE_ALL }}
       EVAL_REQUIRE_FLOORS: ${{ vars.EVAL_REQUIRE_FLOORS }}
       PLAN_FIRST: ${{ vars.PLAN_FIRST }}

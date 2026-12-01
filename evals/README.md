@@ -17,14 +17,17 @@ The nightly job (`.github/workflows/evals.yml`) only measures something once
 the repo has working credentials. Until then every suite skips or fails its
 preflight. Checklist:
 
-1. **Pick the provider the evals run on.** Set the repo variable
-   `DEFAULT_MODEL` (e.g. `anthropic:sonnet-5-5`, or `bedrock:balanced`) to
-   match what production runs. Leave it unset and everything goes to
-   Bedrock.
-2. **Add that provider's credentials as repo secrets** (Settings → Secrets
-   and variables → Actions):
-   - Claude API: `ANTHROPIC_API_KEY`.
-   - Bedrock: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (plus
+1. **The nightly job runs on the cheap Anthropic tier.** Every role (model
+   under test, judge, RAG judge, critic, router) defaults to
+   `anthropic:haiku` in the workflow. A repo variable of the same name
+   (`DEFAULT_MODEL`, `EVAL_MODEL`, `EVAL_JUDGE_MODEL`, `RAG_JUDGE_MODEL`,
+   `CRITIC_MODEL`) overrides one role. A cheap judge grades less reliably
+   than the strongest tier; run `eval:judge` to see how often it agrees with
+   the human labels before trusting its verdicts.
+2. **Add the credentials as repo secrets** (Settings → Secrets and
+   variables → Actions):
+   - Claude API: `ANTHROPIC_API_KEY`. This is all the default setup needs.
+   - Bedrock, only if you point a role at a `bedrock:*` model: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (plus
      `AWS_SESSION_TOKEN` if the key id starts with `ASIA`, i.e. temporary
      keys, which expire and are a poor fit for a nightly job), and the
      variable `AWS_REGION`. The IAM user needs `bedrock:InvokeModel` on the
