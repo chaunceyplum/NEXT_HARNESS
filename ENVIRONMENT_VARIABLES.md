@@ -495,12 +495,14 @@ that never change.
 
 ## Plan-and-execute (`lib/llm/runtime/planner.ts`)
 
-Tick **Plan first** on the home page (or send `"planFirst": true`) for
-multi-step work:
+Every run plans first. Runs that plan are markedly better than runs that
+don't, so planning is the default: the home page always plans, and API
+callers get it unless they send `"planFirst": false`.
 
 1. A planner call produces the minimum plan: at most 8 steps, each naming
    the tool it will call and a checkable expected output.
-2. With **Ask me to approve the plan** (`"requirePlanApproval": true`), the
+2. With **Review the plan before it runs** (`"requirePlanApproval": true`,
+   ticked by default on the home page), the
    run pauses on the plan until someone approves or denies it (through the
    same `/api/build/approve` endpoint, `toolCallId: "plan"`). A denied plan
    runs nothing.
@@ -513,7 +515,7 @@ If planning fails, the run continues without a plan.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `PLAN_FIRST` | `false` | Plan every run unless the request says otherwise |
+| `PLAN_FIRST` | `true` | Plan every run unless the request sends `planFirst: false`; `false` makes planning opt-in |
 | `PLAN_APPROVAL` | `false` | Require plan approval for every planned run |
 
 ## Grounded answers (`lib/llm/quality/answer-critic.ts`, `lib/llm/tools/retrieval-hints.ts`)

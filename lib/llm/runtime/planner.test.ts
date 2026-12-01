@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildPlanTools, formatPlan, MAX_PLAN_STEPS, normalisePlan, parallelWidth, PlanTracker, readySteps } from './planner';
+import { buildPlanTools, formatPlan, MAX_PLAN_STEPS, normalisePlan, parallelWidth, PlanTracker, planFirstByDefault, readySteps } from './planner';
 
 const raw = {
   goal: 'Create a gold segment',
@@ -272,5 +272,17 @@ describe('toolMenu', () => {
       `- adobe_get_schema: ${'x'.repeat(159)}…`,
       '- find_tools',
     ]);
+  });
+});
+
+describe('planFirstByDefault', () => {
+  it('plans by default and only turns off for PLAN_FIRST=false', () => {
+    vi.stubEnv('PLAN_FIRST', '');
+    expect(planFirstByDefault()).toBe(true);
+    vi.stubEnv('PLAN_FIRST', 'true');
+    expect(planFirstByDefault()).toBe(true);
+    vi.stubEnv('PLAN_FIRST', ' FALSE ');
+    expect(planFirstByDefault()).toBe(false);
+    vi.unstubAllEnvs();
   });
 });

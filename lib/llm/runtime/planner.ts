@@ -5,7 +5,8 @@
  * keeps each step's status up to date. When a step fails or reveals new
  * information, the model revises the remaining steps.
  *
- * Opt-in per request (planFirst: true) or for every run (PLAN_FIRST=true).
+ * On by default: every run plans first. A request can opt out with
+ * planFirst: false, and PLAN_FIRST=false turns the default off server-wide.
  * The plan is capped at MAX_STEPS short steps, each naming the tool it
  * expects to use and a checkable expected output, which is the guide's fix
  * for over-planning and vague steps.
@@ -48,8 +49,9 @@ export interface Plan {
   version: number;
 }
 
+/** Planning is the default: runs that plan first are markedly better. Only PLAN_FIRST=false turns it off. */
 export function planFirstByDefault(): boolean {
-  return process.env.PLAN_FIRST?.trim().toLowerCase() === 'true';
+  return process.env.PLAN_FIRST?.trim().toLowerCase() !== 'false';
 }
 
 const planSchema = z.object({
