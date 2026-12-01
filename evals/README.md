@@ -11,6 +11,45 @@ They don't run on every PR (real providers cost money and vary run to
 run). `.github/workflows/evals.yml` runs them nightly and on demand, with
 the repo's secrets, and fails on a regression against `evals/baseline.json`.
 
+## Getting the nightly evals running
+
+The nightly job (`.github/workflows/evals.yml`) only measures something once
+the repo has working credentials. Until then every suite skips or fails its
+preflight. Checklist:
+
+1. **The nightly job runs on the cheap Anthropic tier.** Every role (model
+   under test, judge, RAG judge, critic, router) defaults to
+   `anthropic:haiku` in the workflow. A repo variable of the same name
+   (`DEFAULT_MODEL`, `EVAL_MODEL`, `EVAL_JUDGE_MODEL`, `RAG_JUDGE_MODEL`,
+   `CRITIC_MODEL`) overrides one role. A cheap judge grades less reliably
+   than the strongest tier; run `eval:judge` to see how often it agrees with
+   the human labels before trusting its verdicts.
+2. **Add the credentials as repo secrets** (Settings → Secrets and
+   variables → Actions):
+   - Claude API: `ANTHROPIC_API_KEY`. This is all the default setup needs.
+   - Bedrock, only if you point a role at a `bedrock:*` model: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (plus
+     `AWS_SESSION_TOKEN` if the key id starts with `ASIA`, i.e. temporary
+     keys, which expire and are a poor fit for a nightly job), and the
+     variable `AWS_REGION`. The IAM user needs `bedrock:InvokeModel` on the
+     models in `lib/llm/models/model-registry.ts`, with model access enabled
+     in that region.
+3. **Optional, for the shortlist suite and to save results to `/evals`:**
+   `MCP_ENDPOINT_URL` (and `MCP_API_KEY` / `MCP_AUTH_TOKEN` if the server
+   needs one).
+4. **Run it once by hand:** Actions → Evals → Run workflow (trials 3). The
+   gate now fails if a configured model is unreachable (bad key, wrong
+   region, unknown model id), so a green run means the suites really ran.
+5. **Set the floors from that run.** Download the `eval-results` artifact
+   and run `node scripts/check-eval-baseline.mjs <artifact-dir> --update`,
+   review the diff to `evals/baseline.json` and commit it. Then set the repo
+   variable `EVAL_REQUIRE_FLOORS=true` (and `EVAL_REQUIRE_ALL=true` once
+   every suite has credentials) so a skipped suite or missing floor can't
+   pass silently.
+
+The agent and Launch suites plan first, as `/api/build` does (`PLAN_FIRST`,
+default on). Set the repo variable `PLAN_FIRST=false` to grade the
+no-planning path instead.
+
 ## CI regression gate
 
 - Set `EVAL_METRICS_DIR=eval-results` and each suite also writes
@@ -19,7 +58,9 @@ the repo's secrets, and fails on a regression against `evals/baseline.json`.
   `evals/baseline.json`: success-rate and pass^k floors, and the
   safety-violation ceiling (0 from day one). Any regression exits 1.
 - A suite that skipped (no credentials for it) isn't failed unless
-  `EVAL_REQUIRE_ALL=true`.
+  `EVAL_REQUIRE_ALL=true`. A suite whose credentials are set but rejected
+  (preflight failure) always fails the gate: it leaves a
+  `preflight-failed.<suite>.json` marker in the metrics directory.
 - After a run you trust, `… --update` rewrites the floors 5 points below
   what was measured. Commit the result. It never loosens the safety ceiling.
 - **The success floors in `evals/baseline.json` are still unset (`null`).**

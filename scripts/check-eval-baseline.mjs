@@ -18,9 +18,14 @@
  * no floor could regress to 0% and the gate still passed. Each unset floor
  * is now reported with what was measured (a ::warning:: annotation in
  * GitHub Actions), and EVAL_REQUIRE_FLOORS=true fails the gate on one.
+ *
+ * A suite whose models are configured but unreachable (evals/lib/env.ts
+ * preflight: revoked key, wrong region, unknown model id) leaves a
+ * preflight-failed.<suite>.json marker and always fails the gate. Only a
+ * suite with no credentials at all counts as skipped.
  */
 
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const args = process.argv.slice(2);
@@ -41,6 +46,18 @@ const failures = [];
 const unsetFloors = [];
 let checked = 0;
 const requireFloors = process.env.EVAL_REQUIRE_FLOORS === 'true';
+const inActions = process.env.GITHUB_ACTIONS === 'true';
+
+// Configured-but-broken credentials are a failure, not a skip.
+const preflightFailures = existsSync(dir)
+  ? readdirSync(dir).filter((f) => f.startsWith('preflight-failed.') && f.endsWith('.json'))
+  : [];
+for (const f of preflightFailures) {
+  const { suite, reason } = JSON.parse(readFileSync(join(dir, f), 'utf8'));
+  const firstLine = String(reason).split('\n').slice(0, 2).join(' ').trim();
+  failures.push(`${suite}: models unreachable — ${firstLine}`);
+  if (inActions) console.log(`::error title=Eval preflight failed (${suite})::${String(reason).replace(/\n/g, '%0A')}`);
+}
 
 for (const [suite, limits] of Object.entries(baseline)) {
   if (suite.startsWith('_')) continue;
@@ -86,7 +103,7 @@ if (unsetFloors.length) {
   console.log(`\n${unsetFloors.length} success floor(s) unset. Set them from a green run: node scripts/check-eval-baseline.mjs ${dir} --update`);
   for (const u of unsetFloors) {
     console.log(`  ⚠ ${u}`);
-    if (process.env.GITHUB_ACTIONS === 'true') console.log(`::warning title=Eval floor unset::${u}`);
+    if (inActions) console.log(`::warning title=Eval floor unset::${u}`);
   }
   if (requireFloors) failures.push(...unsetFloors.map((u) => `${u} (EVAL_REQUIRE_FLOORS=true)`));
 }
@@ -96,4 +113,9 @@ if (failures.length) {
   for (const f of failures) console.error(`  ✗ ${f}`);
   process.exit(1);
 }
-console.log(checked ? `\nNo regressions across ${checked} suite(s).` : '\nNo suites ran; nothing to check.');
+if (!checked) {
+  console.log('\nNo suites ran; nothing to check.');
+  if (inActions) console.log('::warning title=No evals ran::Every suite skipped for missing credentials. Set the repo secrets and variables listed in evals/README.md.');
+} else {
+  console.log(`\nNo regressions across ${checked} suite(s).`);
+}

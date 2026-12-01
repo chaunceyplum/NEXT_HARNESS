@@ -4,6 +4,8 @@
  * line before any fixture runs, not as dozens of identical failures.
  */
 
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { generateText } from 'ai';
 import { getDefaultModelKey, getModelEntry, getModelRegistry, resolveModel } from '@/lib/llm/models/model-registry';
 
@@ -182,14 +184,32 @@ export async function preflight(suite: string, roles: ModelRole[]): Promise<Pref
     }
   }
   if (failures.length) {
-    return {
-      status: 'fail',
-      reason:
-        `model preflight failed — no fixtures were run and nothing was saved.\n  ${failures.join('\n  ')}\n` +
-        'Check DEFAULT_MODEL / EVAL_MODEL / EVAL_JUDGE_MODEL / RAG_JUDGE_MODEL in .env.local and that provider\'s credentials.',
-    };
+    const reason =
+      `model preflight failed — no fixtures were run and nothing was saved.\n  ${failures.join('\n  ')}\n` +
+      'Check DEFAULT_MODEL / EVAL_MODEL / EVAL_JUDGE_MODEL / RAG_JUDGE_MODEL in .env.local and that provider\'s credentials.';
+    recordPreflightFailure(suite, reason);
+    return { status: 'fail', reason };
   }
   return { status: 'ready' };
+}
+
+/**
+ * EVAL_METRICS_DIR: leave a marker for the CI gate when a suite's models are
+ * configured but unreachable (a revoked key, a wrong region, an unknown model
+ * id). Without it, such a suite writes no metrics, which looks the same to the
+ * gate as a suite skipped for lack of credentials, and the nightly job stayed
+ * green while running nothing.
+ */
+function recordPreflightFailure(suite: string, reason: string): void {
+  const dir = process.env.EVAL_METRICS_DIR;
+  if (!dir) return;
+  try {
+    mkdirSync(dir, { recursive: true });
+    const slug = suite.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    writeFileSync(join(dir, `preflight-failed.${slug}.json`), JSON.stringify({ suite, reason }, null, 2));
+  } catch (err) {
+    console.error(`[evals] Could not record the preflight failure in ${dir}:`, err instanceof Error ? err.message : err);
+  }
 }
 
 export type EvalSplit = 'dev' | 'heldout' | 'all';
