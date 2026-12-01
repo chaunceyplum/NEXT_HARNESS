@@ -83,8 +83,8 @@ export default function Home() {
   const [selectedModel, setSelectedModel] = useState<string>('');
   const [toolShortlistSize, setToolShortlistSize] = useState(24);
   const [maxSteps, setMaxSteps] = useState(20);
-  const [planFirst, setPlanFirst] = useState(false);
-  const [requirePlanApproval, setRequirePlanApproval] = useState(false);
+  // Every run plans first; the person reviews the plan before anything executes unless they untick this.
+  const [requirePlanApproval, setRequirePlanApproval] = useState(true);
   const [orchestrate, setOrchestrate] = useState(false);
   const [enabledPlatforms, setEnabledPlatforms] = useState<Set<string>>(new Set(PLATFORM_GROUPS));
   const [loading, setLoading] = useState(false);
@@ -381,7 +381,8 @@ export default function Home() {
           model: selectedModel || undefined,
           toolShortlistSize,
           maxSteps,
-          ...(planFirst ? { planFirst: true, requirePlanApproval } : {}),
+          planFirst: true,
+          requirePlanApproval,
           // Unchecked sends nothing, so the server's ORCHESTRATION default applies.
           ...(orchestrate ? { orchestrate: true } : {}),
           ...(!allEnabled ? { platformFilter: [...enabledPlatforms] } : {}),
@@ -478,21 +479,17 @@ export default function Home() {
             </div>
             <div className="space-y-1">
               <label className="flex items-center gap-2 text-sm text-gray-700">
-                <input type="checkbox" checked={planFirst} onChange={(e) => setPlanFirst(e.target.checked)} disabled={loading} />
-                <span className="font-semibold">Plan first</span>
-                <span className="text-xs text-gray-500">— break multi-step work into a plan and track each step</span>
+                <input
+                  type="checkbox"
+                  checked={requirePlanApproval}
+                  onChange={(e) => setRequirePlanApproval(e.target.checked)}
+                  disabled={loading}
+                />
+                <span className="font-semibold">Review the plan before it runs</span>
+                <span className="text-xs text-gray-500">
+                  — every run plans first; untick to execute the plan without waiting for you
+                </span>
               </label>
-              {planFirst && (
-                <label className="flex items-center gap-2 text-sm text-gray-700 ml-6">
-                  <input
-                    type="checkbox"
-                    checked={requirePlanApproval}
-                    onChange={(e) => setRequirePlanApproval(e.target.checked)}
-                    disabled={loading}
-                  />
-                  Ask me to approve the plan before anything runs
-                </label>
-              )}
               <label className="flex items-center gap-2 text-sm text-gray-700">
                 <input type="checkbox" checked={orchestrate} onChange={(e) => setOrchestrate(e.target.checked)} disabled={loading} />
                 <span className="font-semibold">Run steps in parallel</span>

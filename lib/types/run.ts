@@ -68,7 +68,7 @@ export interface RunRequest {
    * override TOOL_DRY_RUN=true.
    */
   dryRun?: boolean;
-  /** Plan before acting (lib/llm/runtime/planner.ts). Defaults to PLAN_FIRST. */
+  /** Plan before acting (lib/llm/runtime/planner.ts). Defaults to on (PLAN_FIRST=false turns it off). */
   planFirst?: boolean;
   /** Pause for a person to approve the plan before anything runs. PLAN_APPROVAL=true forces it on. */
   requirePlanApproval?: boolean;
