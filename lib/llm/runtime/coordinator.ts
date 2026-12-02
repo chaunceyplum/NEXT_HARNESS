@@ -628,13 +628,13 @@ interface ReplanResult {
 }
 
 const replanSchema = z.object({
-  reason: z.string().max(300).describe('Why the plan is changing, in one sentence.'),
+  reason: z.string().describe('Why the plan is changing, in one sentence. Under 300 characters.'),
   steps: z
     .array(
       z.object({
-        description: z.string().max(200).describe('One concrete action.'),
+        description: z.string().describe('One concrete action. Under 200 characters.'),
         tool: z.string().nullable().describe('The exact tool name this step will call, or null for a reasoning/answer step.'),
-        expectedOutput: z.string().max(200).describe('What shows the step succeeded.'),
+        expectedOutput: z.string().describe('What shows the step succeeded. Under 200 characters.'),
         dependsOn: z
           .array(z.number().int())
           .optional()

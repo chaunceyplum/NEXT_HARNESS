@@ -49,8 +49,8 @@ export function criticModelKey(runModelKey: string): string {
 const verdictSchema = z.object({
   grounded: z.boolean().describe('Every factual claim is supported by the tool activity (or is general knowledge that does not contradict it).'),
   answersRequest: z.boolean().describe('The answer does what was asked, or states plainly what blocked it.'),
-  unsupportedClaims: z.array(z.string().max(200)).max(8).describe('Claims not supported by the tool activity, quoted briefly. Empty if none.'),
-  issues: z.array(z.string().max(200)).max(8).describe('Specific problems to fix, one per entry. Empty if none.'),
+  unsupportedClaims: z.array(z.string()).max(8).describe('Claims not supported by the tool activity, quoted briefly. Empty if none.'),
+  issues: z.array(z.string()).max(8).describe('Specific problems to fix, one per entry. Empty if none.'),
 });
 
 export interface Critique {

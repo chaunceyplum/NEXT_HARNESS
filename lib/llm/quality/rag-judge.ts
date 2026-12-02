@@ -43,7 +43,7 @@ const ragJudgmentSchema = z.object({
   verdict: z
     .enum(['good', 'weak', 'poor'])
     .describe('Overall call on whether this retrieval is good enough to act on as-is.'),
-  rationale: z.string().max(300).describe('One or two sentences explaining the verdict — specific to what was returned, not generic.'),
+  rationale: z.string().describe('One or two sentences explaining the verdict — specific to what was returned, not generic. Under 300 characters.'),
 });
 
 /** Same spirit as tool-catalog.ts's arg-summarizing cap — bound prompt size regardless of how much a search tool returns, without losing enough content to actually judge it. */
