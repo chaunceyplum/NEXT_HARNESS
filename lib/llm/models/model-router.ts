@@ -102,15 +102,18 @@ export function classifyByRules(request: string): { category: RouteCategory; con
 
 // ── 2. Model ──────────────────────────────────────────────────────────────────
 
+// No .min/.max on fields the model fills: Anthropic's structured output
+// strips those bounds from what it sends, so zod would reject answers the
+// model was never told were out of range. Clamp after parsing instead.
 const routeSchema = z.object({
   category: z
     .enum(['lookup', 'change', 'build', 'unclear'])
     .describe(
       'lookup: answer a question or read data, no changes. change: one focused change (create/update/delete one or a few things). build: a multi-step build touching several resources. unclear: cannot tell what is being asked.'
     ),
-  confidence: z.number().min(0).max(1).describe('How sure you are of the category, 0-1.'),
-  reason: z.string().max(200).describe('One short sentence.'),
-  clarifyingQuestion: z.string().max(300).optional().describe('Only for "unclear": the one question that would resolve it.'),
+  confidence: z.number().describe('How sure you are of the category, from 0 to 1.'),
+  reason: z.string().describe('One short sentence (under 200 characters).'),
+  clarifyingQuestion: z.string().optional().describe('Only for "unclear": the one question that would resolve it (under 300 characters).'),
 });
 
 async function classifyByModel(request: string, routerKey: string): Promise<{ category: RouteCategory; confidence: number; reason: string; clarifyingQuestion?: string }> {
@@ -121,7 +124,9 @@ async function classifyByModel(request: string, routerKey: string): Promise<{ ca
       'You route requests for a MarTech engineering agent (Adobe Experience Platform, CJA, Launch/Reactor, GitHub) to the right model size. Classify the request; do not answer it.',
     prompt: request,
   });
-  return object;
+  // Bounds are hints to the model, not enforced by the schema (see routeSchema).
+  const confidence = Number.isFinite(object.confidence) ? Math.min(1, Math.max(0, object.confidence)) : 0;
+  return { ...object, confidence };
 }
 
 // ── 3. Tier → model ───────────────────────────────────────────────────────────

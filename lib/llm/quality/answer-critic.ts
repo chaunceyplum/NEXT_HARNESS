@@ -46,11 +46,14 @@ export function criticModelKey(runModelKey: string): string {
   }
 }
 
+// No .max on lengths or counts: Anthropic's structured output strips
+// maxLength/maxItems from what it sends, so zod would reject a good verdict
+// that runs over. Lists are trimmed after parsing instead.
 const verdictSchema = z.object({
   grounded: z.boolean().describe('Every factual claim is supported by the tool activity (or is general knowledge that does not contradict it).'),
   answersRequest: z.boolean().describe('The answer does what was asked, or states plainly what blocked it.'),
-  unsupportedClaims: z.array(z.string().max(200)).max(8).describe('Claims not supported by the tool activity, quoted briefly. Empty if none.'),
-  issues: z.array(z.string().max(200)).max(8).describe('Specific problems to fix, one per entry. Empty if none.'),
+  unsupportedClaims: z.array(z.string()).describe('Claims not supported by the tool activity, quoted briefly (at most 8, each under 200 characters). Empty if none.'),
+  issues: z.array(z.string()).describe('Specific problems to fix, one per entry (at most 8, each under 200 characters). Empty if none.'),
 });
 
 export interface Critique {
@@ -84,7 +87,8 @@ export async function checkAnswer(model: string, task: string, activity: string,
     system: CRITIC_SYSTEM,
     prompt: `User request: ${task}\n\nTool activity:\n${activity || '(none)'}\n\nFinal answer to check:\n${answer || '(empty)'}`,
   });
-  return object;
+  // The 8-entry limit is a hint, not a schema constraint (see verdictSchema).
+  return { ...object, unsupportedClaims: object.unsupportedClaims.slice(0, 8), issues: object.issues.slice(0, 8) };
 }
 
 async function revise(model: string, task: string, activity: string, answer: string, issues: string[]): Promise<string> {

@@ -55,19 +55,21 @@ export function planFirstByDefault(): boolean {
 }
 
 const planSchema = z.object({
-  goal: z.string().max(300).describe('The outcome the user wants, in one sentence.'),
+  goal: z.string().describe('The outcome the user wants, in one sentence (under 300 characters).'),
   steps: z
     .array(
       z.object({
         id: z.number().int().describe('1, 2, 3… in execution order.'),
-        description: z.string().max(200).describe('One concrete action.'),
+        description: z.string().describe('One concrete action (under 200 characters).'),
         tool: z.string().nullable().describe('The exact tool name this step will call, or null for a step that only reasons or writes the answer.'),
-        expectedOutput: z.string().max(200).describe('What will show the step succeeded, e.g. "the new segment id".'),
+        expectedOutput: z.string().describe('What will show the step succeeded, e.g. "the new segment id" (under 200 characters).'),
         dependsOn: z.array(z.number().int()).describe('Ids of earlier steps whose results this step needs.'),
       })
     )
     .min(1)
-    .max(MAX_PLAN_STEPS),
+    // No .max: Anthropic structured output can't enforce maxItems, so a cap
+    // here rejects the whole plan. normalisePlan trims to MAX_PLAN_STEPS.
+    .describe(`At most ${MAX_PLAN_STEPS} steps.`),
 });
 
 /** Ask the model for the minimum plan that achieves the request, using only the tools it can call. */

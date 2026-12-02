@@ -25,20 +25,23 @@ export type RuleComponentKind = 'event' | 'condition' | 'action';
 /** How long a data element persists, or null when it does not persist. */
 export type StorageDuration = 'pageview' | 'session' | 'visitor' | null;
 
+// No .max on strings: Anthropic's structured output strips maxLength from
+// what it sends, so zod would reject a whole parsed brief over one long
+// description. Lengths are hints in the descriptions instead.
 const ruleComponentSchema = z.object({
   kind: z.enum(['event', 'condition', 'action']).describe('Which part of the rule this component is: event (trigger), condition (gate), or action.'),
   delegateDescriptorId: z
     .string()
     .nullable()
     .describe('The delegate the component runs, e.g. "core::events::click". Null if the brief does not pin one down.'),
-  description: z.string().max(300).describe('What this component does, in the brief\'s own terms.'),
+  description: z.string().describe('What this component does, in the brief\'s own terms. (under 300 characters)'),
   settings: z
     .record(z.string(), z.unknown())
     .describe('The delegate\'s configuration the brief implies, as key/value pairs. Empty object when the brief gives none.'),
 });
 
 const dataElementSchema = z.object({
-  name: z.string().max(120).describe('The data element name a rule component or custom code will reference.'),
+  name: z.string().describe('The data element name a rule component or custom code will reference. (under 120 characters)'),
   delegateDescriptorId: z
     .string()
     .nullable()
@@ -51,19 +54,19 @@ const dataElementSchema = z.object({
     .string()
     .nullable()
     .describe('The data-layer path this element reads, e.g. "digitalData.page.pageInfo.pageName". Null if not sourced from the data layer.'),
-  description: z.string().max(300).describe('What value this element captures, in the brief\'s own terms.'),
+  description: z.string().describe('What value this element captures, in the brief\'s own terms. (under 300 characters)'),
 });
 
 const tagRuleSchema = z.object({
-  name: z.string().max(120).describe('A short name for the rule the brief describes.'),
-  description: z.string().max(300).describe('What the rule is for, in the brief\'s own terms.'),
+  name: z.string().describe('A short name for the rule the brief describes. (under 120 characters)'),
+  description: z.string().describe('What the rule is for, in the brief\'s own terms. (under 300 characters)'),
   components: z
     .array(ruleComponentSchema)
     .describe('The rule\'s events, conditions, and actions. A rule needs at least one event; conditions and actions are optional.'),
 });
 
 const launchRequirementsSchema = z.object({
-  summary: z.string().max(500).describe('One or two sentences restating what the brief asks for.'),
+  summary: z.string().describe('One or two sentences restating what the brief asks for. (under 500 characters)'),
   target: z
     .object({
       propertyName: z.string().nullable().describe('The Launch property the work targets, or null if the brief does not name one.'),
@@ -75,10 +78,10 @@ const launchRequirementsSchema = z.object({
     .array(dataElementSchema)
     .describe('The data elements the rules and custom code need, including their data-layer references.'),
   dataLayerReferences: z
-    .array(z.string().max(200))
+    .array(z.string())
     .describe('Distinct data-layer paths the brief relies on, e.g. "digitalData.cart.items". Empty when the brief names none.'),
   openQuestions: z
-    .array(z.string().max(300))
+    .array(z.string())
     .describe('Anything the brief leaves ambiguous that a dev would need to resolve. Empty when the brief is complete.'),
 });
 

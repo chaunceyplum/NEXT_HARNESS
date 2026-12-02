@@ -31,19 +31,20 @@ export type { RagJudgment };
  */
 export const JUDGEABLE_RAG_TOOLS = new Set(['search_adobe_knowledge', 'search_all_agents']);
 
+// No .min/.max: Anthropic's structured output strips those bounds from what
+// it sends, so zod would reject answers the model was never told were out of
+// range. relevance is clamped after parsing instead.
 const ragJudgmentSchema = z.object({
   relevance: z
     .number()
-    .min(0)
-    .max(5)
-    .describe('How relevant the returned results are to the query. 0 = irrelevant, 5 = squarely on-topic.'),
+    .describe('How relevant the returned results are to the query, from 0 to 5. 0 = irrelevant, 5 = squarely on-topic.'),
   sufficient: z
     .boolean()
     .describe('Whether the returned results contain enough information to actually answer the query, independent of relevance.'),
   verdict: z
     .enum(['good', 'weak', 'poor'])
     .describe('Overall call on whether this retrieval is good enough to act on as-is.'),
-  rationale: z.string().max(300).describe('One or two sentences explaining the verdict — specific to what was returned, not generic.'),
+  rationale: z.string().describe('One or two sentences explaining the verdict — specific to what was returned, not generic (under 300 characters).'),
 });
 
 /** Same spirit as tool-catalog.ts's arg-summarizing cap — bound prompt size regardless of how much a search tool returns, without losing enough content to actually judge it. */
@@ -159,7 +160,9 @@ export async function judgeRagResult(query: string, output: unknown): Promise<Ra
         system: JUDGE_SYSTEM_PROMPT,
         prompt,
       });
-      return { ...object, judgeModel: modelKey };
+      // Bounds are hints, not schema constraints (see ragJudgmentSchema).
+      const relevance = Number.isFinite(object.relevance) ? Math.min(5, Math.max(0, object.relevance)) : 0;
+      return { ...object, relevance, judgeModel: modelKey };
     } catch (err) {
       // A cheap-tier model the account can't reach (per-model Bedrock access)
       // shows up here — warn and try the next candidate (the default model,

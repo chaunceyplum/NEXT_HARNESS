@@ -627,21 +627,26 @@ interface ReplanResult {
   steps: Array<{ description: string; tool: string | null; expectedOutput: string; dependsOn?: number[] }>;
 }
 
+const MAX_REPLAN_STEPS = 8;
+
+// No length or count caps (.max) in a schema the model fills: Anthropic's
+// structured output strips maxLength/maxItems from what it sends, so zod
+// would reject an otherwise good answer that runs one character over.
 const replanSchema = z.object({
-  reason: z.string().max(300).describe('Why the plan is changing, in one sentence.'),
+  reason: z.string().describe('Why the plan is changing, in one sentence (under 300 characters).'),
   steps: z
     .array(
       z.object({
-        description: z.string().max(200).describe('One concrete action.'),
+        description: z.string().describe('One concrete action (under 200 characters).'),
         tool: z.string().nullable().describe('The exact tool name this step will call, or null for a reasoning/answer step.'),
-        expectedOutput: z.string().max(200).describe('What shows the step succeeded.'),
+        expectedOutput: z.string().describe('What shows the step succeeded (under 200 characters).'),
         dependsOn: z
           .array(z.number().int())
           .optional()
           .describe('Ids of earlier steps this step needs, numbered as in the revised plan: kept done steps first, then these new steps in order.'),
       })
     )
-    .max(8),
+    .describe('At most 8 steps.'),
 });
 
 /**
@@ -698,7 +703,9 @@ async function requestReplan(args: {
       ].join('\n'),
       ...(args.abortSignal ? { abortSignal: args.abortSignal } : {}),
     });
-    return { object, ...(usage ? { usage } : {}) };
+    // The 8-step limit is a hint the model can't be held to (see replanSchema).
+    const trimmed = { ...object, steps: object.steps.slice(0, MAX_REPLAN_STEPS) };
+    return { object: trimmed, ...(usage ? { usage } : {}) };
   } finally {
     release();
   }
