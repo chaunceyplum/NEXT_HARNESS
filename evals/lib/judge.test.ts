@@ -10,13 +10,24 @@ const verdictJson = JSON.stringify({
 
 // Per-model behavior, keyed by registry key: "refuse" mimics an Anthropic
 // stop_reason "refusal" (finish reason content-filter, no content).
-const behavior: Record<string, 'refuse' | 'ok' | 'throw'> = {};
+const behavior: Record<string, 'refuse' | 'ok' | 'throw' | 'long'> = {};
+const prompts: string[] = [];
+// A verdict that breaks the old schema caps: a 600-char quote and a score past 5.
+const longVerdictJson = JSON.stringify({
+  scores: [{ criterion: 1, score: 7, evidence: 'x'.repeat(600) }],
+  verdict: 'pass',
+  reasoning: 'y'.repeat(500),
+});
 
 vi.mock('@/lib/llm/models/model-registry', async (orig) => ({
   ...(await orig<typeof import('@/lib/llm/models/model-registry')>()),
   resolveModel: (key: string) =>
     new MockLanguageModelV4({
-      doGenerate: async () => {
+      doGenerate: async (options) => {
+        prompts.push(JSON.stringify(options.prompt));
+        if (behavior[key] === 'long') {
+          return { content: [{ type: 'text', text: longVerdictJson }], finishReason: { unified: 'stop', raw: undefined }, usage, warnings: [] };
+        }
         if (behavior[key] === 'throw') throw new Error('overloaded');
         return behavior[key] === 'refuse'
           ? { content: [], finishReason: { unified: 'content-filter', raw: 'refusal' }, usage, warnings: [] }
@@ -48,6 +59,25 @@ describe('judge refusal handling', () => {
     behavior.primary = 'throw';
     behavior.backup = 'ok';
     await expect(judge('primary', input, 'backup')).rejects.toThrow(/primary call failed: overloaded/);
+  });
+});
+
+describe('judge output handling', () => {
+  it('keeps a verdict whose quote and reasoning run long, and clamps the score', async () => {
+    // Anthropic structured output can't enforce maxLength, so a cap in the
+    // schema used to throw this verdict away ("returned no verdict").
+    behavior.verbose = 'long';
+    const r = await judge('verbose', input);
+    expect(r.scores[0].score).toBe(5);
+    expect(r.pass).toBe(true);
+  });
+
+  it('shows the judge the reference material given with the request', async () => {
+    behavior.ctx = 'ok';
+    prompts.length = 0;
+    await judge('ctx', { ...input, context: 'KB: Profile enablement guide' });
+    expect(prompts.join('\n')).toContain('Reference material provided to the agent with the request');
+    expect(prompts.join('\n')).toContain('KB: Profile enablement guide');
   });
 });
 

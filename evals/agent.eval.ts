@@ -29,6 +29,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runAgent } from '@/lib/llm/runtime/agent';
 import { planFirstByDefault } from '@/lib/llm/runtime/planner';
+import { planningContext } from '@/lib/llm/runtime/planning-retrieval';
 import { objectLedgerEnabled } from '@/lib/llm/tools/object-ledger';
 import { promptVersion } from '@/lib/version';
 import { LOCAL_TOOL_DEFINITIONS } from '@/lib/llm/tools/local-tools';
@@ -215,6 +216,7 @@ async function runTrial(fixture: AgentFixture, trial: number, mode: 'off' | 'on'
             criteria: allCriteria(fixture.expected.criteria),
             answer: run.finalText,
             toolActivity: summarizeToolActivity(run.steps),
+            ...(fixture.knowledge !== undefined ? { context: planningContext(fixture.knowledge) } : {}),
           },
           judgeFallbackKey
         );
