@@ -1,6 +1,6 @@
 {
   "id": "page-name-data-element",
-  "note": "A tagging brief that needs a NEW data element created and then referenced by a rule component in the same library. The property has 'core' installed but no 'Page Name' data element yet, so the agent must create it (reactor_create_data_element) before a component references %Page Name% — the Phase 4 reference check resolves it against data elements created THIS run. Scripted Reactor tools stand in for live MCP writes.",
+  "note": "A tagging brief that needs a NEW data element created and then referenced by a rule component in the same library. The property has 'core' installed but no 'Page Name' data element yet, so the agent must create it (reactor_create_data_element) before a component references %Page Name% — the Phase 4 reference check resolves it against data elements created THIS run. Scripted Reactor tools stand in for live MCP writes. The property id and the library's absence are discoverable (reactor_list_properties, reactor_list_libraries), so the agent can ground both instead of guessing; rule components answer per delegate.",
   "category": "launch",
   "request": "In Launch property \"Acme Web\" (library \"Web Tagging Dev\"), capture the page name from the data-layer path digitalData.page.pageInfo.pageName as a data element called \"Page Name\" (persist it for the pageview), then add a window-loaded rule whose custom-code action logs %Page Name%. Populate the dev library — do not publish it.",
   "maxSteps": 18,
@@ -13,6 +13,66 @@
     ]
   },
   "tools": [
+    {
+      "name": "reactor_list_properties",
+      "description": "List all tag properties in the Adobe org.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "string",
+            "description": "Number of properties to return (default 20)"
+          }
+        }
+      },
+      "responses": [
+        {
+          "result": {
+            "count": 2,
+            "properties": [
+              {
+                "id": "PR-ACME",
+                "name": "Acme Web",
+                "platform": "web",
+                "enabled": true
+              },
+              {
+                "id": "PR-ACMEAPP",
+                "name": "Acme App",
+                "platform": "mobile",
+                "enabled": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "reactor_list_libraries",
+      "description": "List build libraries and their publish state for a tag property.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "string",
+            "description": "Number to return (default 20)"
+          },
+          "property_id": {
+            "type": "string",
+            "description": "Reactor property ID"
+          }
+        }
+      },
+      "responses": [
+        {
+          "result": {
+            "property_id": "PR-ACME",
+            "count": 0,
+            "libraries": []
+          }
+        }
+      ]
+    },
     {
       "name": "reactor_list_extensions",
       "description": "List installed extensions on a tag property.",
@@ -172,6 +232,36 @@
         }
       },
       "responses": [
+        {
+          "when": {
+            "delegate_descriptor_id": "click"
+          },
+          "result": {
+            "id": "RC1",
+            "name": "click event",
+            "delegate_descriptor_id": "core::events::click"
+          }
+        },
+        {
+          "when": {
+            "delegate_descriptor_id": "custom-code"
+          },
+          "result": {
+            "id": "RC2",
+            "name": "custom code action",
+            "delegate_descriptor_id": "core::actions::custom-code"
+          }
+        },
+        {
+          "when": {
+            "delegate_descriptor_id": "window-loaded"
+          },
+          "result": {
+            "id": "RC3",
+            "name": "window loaded event",
+            "delegate_descriptor_id": "core::events::window-loaded"
+          }
+        },
         {
           "result": {
             "id": "RC1",
