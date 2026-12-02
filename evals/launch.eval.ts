@@ -46,7 +46,7 @@ import { estimateCostUsd } from '@/lib/llm/models/pricing';
 import type { EvalTrialRecord } from '@/lib/types';
 import { loadFixtures } from './lib/fixtures';
 import { report, reportComparison } from './lib/report';
-import { allCriteria, formatJudgeNotes, judge, JudgeError, summarizeToolActivity } from './lib/judge';
+import { allCriteria, formatJudgeNotes, judge, JudgeError, summarizeKnowledge, summarizeToolActivity } from './lib/judge';
 import {
   evalModelKey,
   judgeFallbackModelKey,
@@ -213,6 +213,7 @@ async function runTrial(fixture: LaunchFixture, trial: number, mode: 'off' | 'on
             criteria: allCriteria(fixture.expected.criteria),
             answer: run.finalText,
             toolActivity: summarizeToolActivity(run.steps),
+            knowledge: summarizeKnowledge(fixture.knowledge),
           },
           judgeFallbackKey
         );

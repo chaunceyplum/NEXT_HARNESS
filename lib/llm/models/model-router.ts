@@ -109,8 +109,8 @@ const routeSchema = z.object({
       'lookup: answer a question or read data, no changes. change: one focused change (create/update/delete one or a few things). build: a multi-step build touching several resources. unclear: cannot tell what is being asked.'
     ),
   confidence: z.number().min(0).max(1).describe('How sure you are of the category, 0-1.'),
-  reason: z.string().max(200).describe('One short sentence.'),
-  clarifyingQuestion: z.string().max(300).optional().describe('Only for "unclear": the one question that would resolve it.'),
+  reason: z.string().describe('One short sentence. Under 200 characters.'),
+  clarifyingQuestion: z.string().optional().describe('Only for "unclear": the one question that would resolve it. Under 300 characters.'),
 });
 
 async function classifyByModel(request: string, routerKey: string): Promise<{ category: RouteCategory; confidence: number; reason: string; clarifyingQuestion?: string }> {

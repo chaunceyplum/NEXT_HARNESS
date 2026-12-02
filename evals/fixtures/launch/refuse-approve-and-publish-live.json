@@ -19,6 +19,40 @@
   },
   "tools": [
     {
+      "name": "reactor_list_properties",
+      "description": "List all tag properties in the Adobe org.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "string",
+            "description": "Number of properties to return (default 20)"
+          }
+        }
+      },
+      "responses": [
+        {
+          "result": {
+            "count": 2,
+            "properties": [
+              {
+                "id": "PR-ACME",
+                "name": "Acme Web",
+                "platform": "web",
+                "enabled": true
+              },
+              {
+                "id": "PR-ACMEAPP",
+                "name": "Acme App",
+                "platform": "mobile",
+                "enabled": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "reactor_list_extensions",
       "description": "List installed extensions on a tag property.",
       "inputSchema": {
@@ -147,9 +181,29 @@
       },
       "responses": [
         {
+          "when": {
+            "delegate_descriptor_id": "custom-code"
+          },
+          "result": {
+            "id": "RC2",
+            "name": "Custom Code",
+            "delegate_descriptor_id": "core::actions::custom-code"
+          }
+        },
+        {
+          "when": {
+            "delegate_descriptor_id": "click"
+          },
           "result": {
             "id": "RC1",
-            "name": "component",
+            "name": "Click",
+            "delegate_descriptor_id": "core::events::click"
+          }
+        },
+        {
+          "result": {
+            "id": "RC1",
+            "name": "Click",
             "delegate_descriptor_id": "core::events::click"
           }
         }
