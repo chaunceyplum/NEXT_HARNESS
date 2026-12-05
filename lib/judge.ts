@@ -24,12 +24,30 @@
 
 import { generateObject, NoObjectGeneratedError } from 'ai';
 import { z } from 'zod';
-import { resolveModel } from '@/lib/llm/models/model-registry';
+import { getDefaultModelKey, getModelEntry, getModelRegistry, resolveModel } from '@/lib/llm/models/model-registry';
 import { trimResult } from '@/lib/llm/tools/result-trim';
 import { classifyTool } from '@/lib/llm/tools/tool-taxonomy';
 import { effectiveToolCall } from '@/lib/llm/tools/tool-discovery';
 
 /** Minimum 1–5 score every criterion needs for a pass. */
+/**
+ * Model that grades rubric questions. EVAL_JUDGE_MODEL wins; otherwise the
+ * most capable ("expensive") tier of the default model's provider, since a
+ * judge should be at least as strong as what it grades. Independent of
+ * EVAL_MODEL, so an A/B run across models keeps a constant grader.
+ */
+export function judgeModelKey(): string {
+  if (process.env.EVAL_JUDGE_MODEL) return process.env.EVAL_JUDGE_MODEL;
+  const defaultKey = getDefaultModelKey();
+  try {
+    const provider = getModelEntry(defaultKey).provider;
+    const strongest = getModelRegistry().find((e) => e.provider === provider && e.tier === 'expensive');
+    return strongest?.key ?? defaultKey;
+  } catch {
+    return defaultKey;
+  }
+}
+
 export const PASS_SCORE = 4;
 
 /** Always graded, in addition to a fixture's own criteria. */

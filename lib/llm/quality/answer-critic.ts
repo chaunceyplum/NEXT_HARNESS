@@ -25,7 +25,7 @@
 import { generateObject, generateText } from 'ai';
 import { z } from 'zod';
 import { getModelEntry, getModelRegistry, resolveModel } from '../models/model-registry';
-import { summarizeToolActivity } from '@/evals/lib/judge';
+import { summarizeToolActivity } from '@/lib/judge';
 import type { AgentStepTrace } from '../runtime/agent-core';
 
 export type CriticMode = 'off' | 'flag' | 'revise';

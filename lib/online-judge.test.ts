@@ -3,8 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const judge = vi.fn();
 const saved: unknown[] = [];
 
-vi.mock('@/evals/lib/judge', async (orig) => ({ ...(await orig<typeof import('@/evals/lib/judge')>()), judge }));
-vi.mock('@/evals/lib/env', () => ({ judgeModelKey: () => 'judge:strong' }));
+vi.mock('@/lib/judge', async (orig) => ({ ...(await orig<typeof import('@/lib/judge')>()), judge, judgeModelKey: () => 'judge:strong' }));
 vi.mock('./run-quality', () => ({ saveJudgment: async (id: string, j: unknown) => saved.push({ id, ...(j as object) }) }));
 
 const { judgeRun, onlineSampleRate, shouldJudgeRun } = await import('./online-judge');

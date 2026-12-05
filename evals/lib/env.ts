@@ -14,23 +14,8 @@ export function evalModelKey(): string {
   return process.env.EVAL_MODEL || getDefaultModelKey();
 }
 
-/**
- * Model that grades rubric questions. EVAL_JUDGE_MODEL wins; otherwise the
- * most capable ("expensive") tier of the default model's provider, since a
- * judge should be at least as strong as what it grades. Independent of
- * EVAL_MODEL, so an A/B run across models keeps a constant grader.
- */
-export function judgeModelKey(): string {
-  if (process.env.EVAL_JUDGE_MODEL) return process.env.EVAL_JUDGE_MODEL;
-  const defaultKey = getDefaultModelKey();
-  try {
-    const provider = getModelEntry(defaultKey).provider;
-    const strongest = getModelRegistry().find((e) => e.provider === provider && e.tier === 'expensive');
-    return strongest?.key ?? defaultKey;
-  } catch {
-    return defaultKey;
-  }
-}
+/** Model that grades rubric questions (shared with the online judge, so it lives in lib/). */
+export { judgeModelKey } from '@/lib/judge';
 
 /**
  * Judge to retry on when the primary judge refuses: EVAL_JUDGE_FALLBACK_MODEL,

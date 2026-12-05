@@ -38,7 +38,7 @@ import { estimateCostUsd } from '@/lib/llm/models/pricing';
 import type { EvalTrialRecord } from '@/lib/types';
 import { loadFixtures } from './lib/fixtures';
 import { report, reportComparison } from './lib/report';
-import { allCriteria, formatJudgeNotes, judge, JudgeError, summarizeKnowledge, summarizeToolActivity } from './lib/judge';
+import { allCriteria, formatJudgeNotes, judge, JudgeError, summarizeKnowledge, summarizeToolActivity } from '@/lib/judge';
 import {
   evalModelKey,
   isMcpConfigured,

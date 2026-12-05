@@ -1,7 +1,7 @@
 /**
  * Eval-judge calibration — run manually with `npm run eval:judge`.
  *
- * The rubric judge (evals/lib/judge.ts) decides outcome grades for the agent
+ * The rubric judge (lib/judge.ts) decides outcome grades for the agent
  * suite, so its grades are only as trustworthy as its agreement with a
  * human's. Each fixture here is a task, criteria, the tool activity the
  * agent saw, a candidate final answer, and the verdict a human reviewer gave
@@ -18,7 +18,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import type { EvalTrialRecord } from '@/lib/types';
 import { loadFixtures } from './lib/fixtures';
 import { report } from './lib/report';
-import { allCriteria, formatJudgeNotes, judge } from './lib/judge';
+import { allCriteria, formatJudgeNotes, judge } from '@/lib/judge';
 import { judgeFallbackModelKey, judgeModelKey, modelSource, preflight, trialsPerFixture, warnSkip } from './lib/env';
 
 type JudgeFixture = {

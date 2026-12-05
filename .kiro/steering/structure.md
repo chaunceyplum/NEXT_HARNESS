@@ -15,7 +15,7 @@ lib/
   run-jobs.ts             Detached jobs and event buffers (in-process)
   run-lifecycle.ts        Run statuses and allowed moves: running ⇄ awaiting_approval → completed | failed | cancelled | interrupted
   run-store.ts            Run records in harness_agent_runs via execute_sql; findObjectHistory over their lineage
-  kill-switch.ts, audit-log.ts, memory-store.ts, online-judge.ts, tracing.ts
+  kill-switch.ts, audit-log.ts, memory-store.ts, online-judge.ts, judge.ts (rubric judge shared by evals and the online judge), tracing.ts
   mcp-client.ts, mcp-sql.ts   MCP transport and SQL escaping
   types/                  Shared types, one module per concept (run, stream, agent, worker, plan,
                           quality, model, eval, api); types only. …Record = stored, …Summary = list row

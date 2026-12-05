@@ -1,6 +1,6 @@
 /**
  * Online evaluation: grade a sample of real production runs with the same
- * rubric judge the eval suite uses (evals/lib/judge.ts), off the request
+ * rubric judge the eval suite uses (lib/judge.ts), off the request
  * path, and store the grade with the run (lib/run-quality.ts).
  *
  *   ONLINE_JUDGE_SAMPLE_RATE  share of completed runs graded (default 0.1; 0 disables)
@@ -8,8 +8,7 @@
  *                             tier of the default provider, EVAL_JUDGE_MODEL wins)
  */
 
-import { allCriteria, formatJudgeNotes, judge, summarizeToolActivity } from '@/evals/lib/judge';
-import { judgeModelKey } from '@/evals/lib/env';
+import { allCriteria, formatJudgeNotes, judge, judgeModelKey, summarizeToolActivity } from '@/lib/judge';
 import { saveJudgment } from './run-quality';
 import type { StepRecord } from './types';
 
