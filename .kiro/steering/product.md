@@ -21,5 +21,6 @@ Key behaviours to preserve:
 - Budgets (tokens, cost, time, identical calls), the kill switch and the
   tool policy (`read-only`, dry-run, rollout modes) are enforced in code,
   never only in the prompt.
-- Final answers are checked against tool results by the answer critic, and a
-  sample of runs is scored by the online judge.
+- A sample of runs is scored by the online judge, off the request path. The
+  answer critic (checks every answer against tool results) is opt-in via
+  `CRITIC_MODE`, since it adds a strongest-tier call every run waits on.

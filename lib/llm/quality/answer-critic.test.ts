@@ -69,7 +69,7 @@ describe('criticModelKey', () => {
 describe('critiqueAnswer', () => {
   it('passes a grounded answer through unchanged, showing the critic the tool activity', async () => {
     verdicts.push(ok);
-    const r = await critiqueAnswer({ task: 'create Gold', answer: 'Creation failed with a 422.', steps, modelKey: 'm' });
+    const r = await critiqueAnswer({ task: 'create Gold', answer: 'Creation failed with a 422.', steps, modelKey: 'm', mode: 'flag' });
     expect(r).toMatchObject({ answer: 'Creation failed with a 422.', critique: { passed: true, revised: false, model: 'strong' } });
     expect(r?.critique.selfCheck).toBeUndefined();
     expect(prompts[0]).toContain('ERROR adobe_create_segment: HTTP 422');
@@ -77,7 +77,7 @@ describe('critiqueAnswer', () => {
 
   it('marks a self-check when the critic is the model that answered', async () => {
     verdicts.push(ok);
-    const r = await critiqueAnswer({ task: 't', answer: 'a', steps, modelKey: 'oa' });
+    const r = await critiqueAnswer({ task: 't', answer: 'a', steps, modelKey: 'oa', mode: 'flag' });
     expect(r?.critique).toMatchObject({ model: 'oa', selfCheck: true });
   });
 
@@ -89,9 +89,9 @@ describe('critiqueAnswer', () => {
     expect(onCheckStart).toHaveBeenCalledTimes(1);
   });
 
-  it('in flag mode (default), flags an unsupported claim without rewriting', async () => {
+  it('in flag mode, flags an unsupported claim without rewriting', async () => {
     verdicts.push(bad);
-    const r = await critiqueAnswer({ task: 'create Gold', answer: 'Created the Gold segment.', steps, modelKey: 'm' });
+    const r = await critiqueAnswer({ task: 'create Gold', answer: 'Created the Gold segment.', steps, modelKey: 'm', mode: 'flag' });
     expect(r).toMatchObject({ answer: 'Created the Gold segment.', critique: { passed: false, revised: false, unsupportedClaims: ['the segment was created'] } });
   });
 
@@ -111,14 +111,22 @@ describe('critiqueAnswer', () => {
     expect(revisions).toEqual(['Should never be used.']);
   });
 
+  it('is off by default: no model call unless CRITIC_MODE turns it on', async () => {
+    expect(await critiqueAnswer({ task: 't', answer: 'a', steps, modelKey: 'm' })).toBeUndefined();
+    expect(prompts).toHaveLength(0);
+    process.env.CRITIC_MODE = 'flag';
+    verdicts.push(ok);
+    expect(await critiqueAnswer({ task: 't', answer: 'a', steps, modelKey: 'm' })).toMatchObject({ critique: { passed: true } });
+  });
+
   it('skips when off, when no tools ran, and when the critic fails', async () => {
     const onCheckStart = vi.fn();
     expect(await critiqueAnswer({ task: 't', answer: 'a', steps, modelKey: 'm', mode: 'off', onCheckStart })).toBeUndefined();
     expect(onCheckStart).not.toHaveBeenCalled();
-    expect(await critiqueAnswer({ task: 't', answer: 'a', steps: [{ stepNumber: 0, text: 'hi', toolCalls: [], toolResults: [] }], modelKey: 'm' })).toBeUndefined();
+    expect(await critiqueAnswer({ task: 't', answer: 'a', steps: [{ stepNumber: 0, text: 'hi', toolCalls: [], toolResults: [] }], modelKey: 'm', mode: 'flag' })).toBeUndefined();
     verdicts.push(new Error('throttled'));
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(await critiqueAnswer({ task: 't', answer: 'a', steps, modelKey: 'm' })).toBeUndefined();
+    expect(await critiqueAnswer({ task: 't', answer: 'a', steps, modelKey: 'm', mode: 'flag' })).toBeUndefined();
     spy.mockRestore();
   });
 });

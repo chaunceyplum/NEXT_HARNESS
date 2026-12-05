@@ -520,15 +520,17 @@ If planning fails, the run continues without a plan.
 
 ## Grounded answers (`lib/llm/quality/answer-critic.ts`, `lib/llm/tools/retrieval-hints.ts`)
 
-- **Answer critic:** after a run that used tools, a critic checks the final
+- **Answer critic:** when enabled (`CRITIC_MODE=flag` or `revise`), after a
+  run that used tools, a critic checks the final
   answer against the tool results. Every claim must be supported, the
   request must be answered or a blocker stated, and nothing that failed may
   be claimed as done. The result shows under the answer.
-  - `CRITIC_MODE=flag` (default): check and flag, never rewrite (+1 model call)
+  - `CRITIC_MODE=off` (default): no critic. It adds a strongest-tier model
+    call that every run waits on, so it is opt-in
+  - `CRITIC_MODE=flag`: check and flag, never rewrite (+1 model call)
   - `CRITIC_MODE=revise`: on failure, rewrite once from the critic's
     issues, then re-check. Hard cap of one revision. A revision that still
     fails is returned flagged (up to +3 calls).
-  - `CRITIC_MODE=off`
   - `CRITIC_MODEL`: model for the critic and the revision (default: the
     strongest tier on the run model's provider, e.g. `anthropic:opus-5-5`
     for a Sonnet run, so the critic isn't grading its own answer). A critic

@@ -7,10 +7,15 @@
  * with the critic's issues), then a re-check; the run returns the revision
  * with a flag if it still fails. Hard cap, no loops.
  *
- *   CRITIC_MODE   off | flag (default: check and flag, never rewrite) | revise
+ *   CRITIC_MODE   off (default) | flag (check and flag, never rewrite) | revise
  *   CRITIC_MODEL  model for the critic and the revision (default: the
  *                 strongest tier on the run model's provider — a model
  *                 grading its own answer tends to accept its own mistakes)
+ *
+ * Off by default: the critic is an extra call to the strongest model, made
+ * while the run waits, and in flag mode it only labels the answer. The
+ * sampled online judge (lib/online-judge.ts) already grades runs off the
+ * request path. Turn it on per deployment when its catch rate justifies it.
  *
  * Runs only when the run used tools (there is nothing to ground otherwise)
  * and never on the eval path. A critic failure never fails the run.
@@ -27,7 +32,7 @@ export type CriticMode = 'off' | 'flag' | 'revise';
 
 export function criticMode(): CriticMode {
   const v = process.env.CRITIC_MODE?.trim().toLowerCase();
-  return v === 'off' || v === 'revise' ? v : 'flag';
+  return v === 'flag' || v === 'revise' ? v : 'off';
 }
 
 /**
